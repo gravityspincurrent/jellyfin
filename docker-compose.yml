@@ -1,0 +1,37 @@
+services:
+  jellyfin:
+    image: jellyfin/jellyfin
+    container_name: jellyfin
+
+    # Run as 'captain' system user (uid=999, gid=982)
+    user: "999:982"
+
+    ports:
+      - "8096:8096/tcp"
+
+    volumes:
+      - /opt/services/jellyfin/config:/config
+      - /opt/services/jellyfin/cache:/cache
+
+      # External drive mounts — /mnt/media must be mounted on the host before
+      # running 'docker compose up' or the container will fail to start.
+      - type: bind
+        source: /mnt/media/nas/media/movies
+        target: /movies
+        read_only: true
+      - type: bind
+        source: /mnt/media/nas/media/tv
+        target: /tv
+        read_only: true
+
+    # Intel UHD 630 (i5 10th gen) — QSV / VAAPI hardware transcoding.
+    # Ensure 'captain' is in the 'render' and 'video' groups on the host:
+    #   sudo usermod -aG render,video captain
+    devices:
+      - /dev/dri:/dev/dri
+
+    environment:
+      # Update this if your IP or domain changes, then run: docker compose up -d
+      - JELLYFIN_PublishedServerUrl=http://192.168.50.20:8096
+
+    restart: unless-stopped
